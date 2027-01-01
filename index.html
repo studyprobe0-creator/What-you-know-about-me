@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>How well do you know me?</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;background:#000;overflow:hidden;user-select:none;}
+  .hidden{display:none!important;}
+
+  .fun-bg{
+    position:fixed;inset:0;z-index:60;
+    background:linear-gradient(160deg,#ff6ec4 0%,#7873f5 100%);
+    display:flex;align-items:center;justify-content:center;padding:24px;
+    font-family:-apple-system,system-ui,sans-serif;
+  }
+  .fun-card{
+    width:100%;max-width:360px;background:#fff;border-radius:26px;
+    padding:26px 22px;box-shadow:0 30px 70px rgba(0,0,0,.35);
+    text-align:center;
+  }
+  .landing-emoji{font-size:52px;margin-bottom:6px;}
+  .landing-title{font-size:21px;font-weight:800;color:#2a1a3e;margin-bottom:4px;}
+  .landing-sub{font-size:13px;color:#8a7a9e;margin-bottom:22px;}
+  .opt-btn{
+    width:100%;padding:16px;border:0;border-radius:14px;cursor:pointer;
+    background:linear-gradient(90deg,#ff6ec4,#7873f5);color:#fff;
+    font-size:15px;font-weight:700;font-family:inherit;
+    box-shadow:0 10px 24px rgba(120,115,245,.35);
+  }
+  .opt-btn:active{transform:scale(.98);}
+
+  .quiz-progress{font-size:12px;color:#8a7a9e;font-weight:700;letter-spacing:1px;
+    text-transform:uppercase;margin-bottom:14px;}
+  .quiz-q{font-size:18px;font-weight:800;color:#2a1a3e;margin-bottom:18px;line-height:1.4;}
+  .quiz-opts{display:flex;flex-direction:column;gap:10px;}
+  .quiz-opt{
+    width:100%;padding:14px;border:2px solid #e6def5;border-radius:14px;
+    background:#faf7ff;color:#2a1a3e;font-size:14px;font-weight:600;
+    font-family:inherit;cursor:pointer;text-align:left;transition:.15s ease;
+  }
+  .quiz-opt:active{transform:scale(.99);}
+  .quiz-opt:disabled{cursor:default;opacity:.9;}
+  .quiz-opt.correct{background:#d9f7e3;border-color:#22a35a;color:#0e5c30;}
+  .quiz-opt.wrong{background:#ffe0e0;border-color:#e03d3d;color:#7a1010;}
+  .quiz-feedback{margin-top:14px;font-size:13px;font-weight:700;color:#5a4a6e;min-height:18px;}
+  .quiz-result-emoji{font-size:52px;margin-bottom:8px;}
+
+  .fc-emoji{font-size:52px;margin-bottom:6px;}
+  .fc-title{font-size:21px;font-weight:800;color:#2a1a3e;margin-bottom:4px;}
+  .fc-sub{font-size:13px;color:#8a7a9e;margin-bottom:20px;}
+  .fc-input{
+    width:100%;padding:14px 16px;border:2px solid #e6def5;border-radius:14px;
+    font-size:15px;outline:none;color:#2a1a3e;background:#faf7ff;
+    font-family:inherit;margin-bottom:14px;
+  }
+  .fc-input:focus{border-color:#7873f5;}
+  .fc-btn{
+    width:100%;padding:15px;border:0;border-radius:14px;cursor:pointer;
+    background:linear-gradient(90deg,#ff6ec4,#7873f5);color:#fff;
+    font-size:16px;font-weight:700;font-family:inherit;
+    box-shadow:0 10px 24px rgba(120,115,245,.4);
+  }
+  .fc-btn:active{transform:scale(.98);}
+  .fc-result{display:none;}
+  .fc-result.show{display:block;}
+  .fc-percent{
+    font-size:56px;font-weight:900;margin:8px 0 4px;
+    background:linear-gradient(90deg,#ff6ec4,#7873f5);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .fc-label{font-size:13px;color:#8a7a9e;margin-bottom:18px;}
+  .fc-bar{height:12px;background:#e6def5;border-radius:99px;overflow:hidden;margin-bottom:16px;}
+  .fc-bar-fill{height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,#ff6ec4,#7873f5);
+    transition:width 2.2s cubic-bezier(.22,.9,.3,1);}
+  .fc-msg{font-size:13px;color:#5a4a6e;line-height:1.5;}
+
+  #bfScreen{
+    position:fixed;inset:0;z-index:65;
+    background:linear-gradient(160deg,#ff6ec4 0%,#7873f5 100%);
+    display:flex;align-items:center;justify-content:center;padding:24px;
+    font-family:-apple-system,system-ui,sans-serif;
+  }
+  .bf-card{
+    width:100%;max-width:360px;background:#fff;border-radius:26px;
+    padding:32px 24px;text-align:center;
+    box-shadow:0 30px 70px rgba(0,0,0,.35);
+  }
+  .bf-emoji{font-size:64px;margin-bottom:12px;}
+  .bf-title{font-size:22px;font-weight:800;color:#2a1a3e;margin-bottom:8px;}
+  .bf-body{font-size:14px;color:#5a4a6e;line-height:1.6;}
+
+  #warnScreen{
+    position:fixed;inset:0;z-index:55;
+    background:#000;display:flex;align-items:center;justify-content:center;padding:20px;
+    font-family:-apple-system,system-ui,sans-serif;
+  }
+  .warn-card{
+    width:100%;max-width:360px;background:#161618;border:1px solid rgba(255,59,48,.5);
+    border-radius:18px;padding:22px;text-align:center;color:#fff;
+    box-shadow:0 24px 70px rgba(0,0,0,.9),0 0 60px rgba(255,59,48,.16);
+    animation:pop .22s ease;
+  }
+  @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+  .warn-icon{font-size:32px;margin-bottom:10px;}
+  .warn-title{font-size:18px;font-weight:800;color:#ff453a;margin-bottom:8px;}
+  .warn-body{font-size:12.5px;color:#d1d1d6;line-height:1.5;}
+
+  .warn-specs{
+    margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px;
+    font-family:'Courier New',monospace;
+  }
+  .warn-spec{
+    background:#0b0b0c;border:1px solid rgba(255,59,48,.22);
+    border-radius:8px;padding:8px 10px;text-align:left;
+  }
+  .warn-spec small{
+    display:block;font-size:9px;color:#7a7a7a;letter-spacing:1px;margin-bottom:3px;
+  }
+  .warn-spec span{color:#ff8a80;font-size:12px;font-weight:bold;}
+
+  .warn-countdown{
+    margin-top:14px;padding:12px 14px;border-radius:10px;
+    background:#0b0b0c;border:1px solid rgba(255,176,32,.35);
+  }
+  .warn-countdown-label{
+    font-size:11px;color:#ffb020;letter-spacing:1.5px;margin-bottom:9px;
+    text-transform:uppercase;font-weight:700;
+  }
+  .warn-countdown-bar{
+    height:6px;background:#1a1a1c;border-radius:99px;overflow:hidden;
+  }
+  .warn-countdown-fill{
+    height:100%;width:100%;border-radius:99px;
+    background:linear-gradient(90deg,#ff453a,#ffb020);
+  }
+
+  #stage{
+    position:fixed;inset:0;background:#000;color:#e8e8e8;
+    font-family:'Courier New',monospace;overflow:hidden;
+  }
+  #stage.flash{animation:flash .1s 5;}
+  @keyframes flash{0%,100%{background:#000}50%{background:#2a0000;}}
+  #term{
+    position:fixed;top:14px;left:14px;right:14px;bottom:0;
+    overflow:hidden;font-size:12.5px;line-height:1.65;word-break:break-word;
+  }
+  .dim{color:#5a5a5a;}
+  .red{color:#ff3b30;text-shadow:0 0 10px rgba(255,59,48,.55);font-weight:bold;}
+  .warn{color:#ffb020;text-shadow:0 0 8px rgba(255,176,32,.4);}
+  .val{color:#fff;}
+  .file{color:#9a9a9a;font-size:11.5px;}
+  #scan{
+    position:fixed;inset:0;pointer-events:none;z-index:10;opacity:0;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 3px);
+  }
+  #scan.on{opacity:1;animation:flick .14s infinite;}
+  @keyframes flick{0%,100%{opacity:.5}50%{opacity:.9}}
+  #notifs{
+    position:fixed;top:12px;left:10px;right:10px;z-index:30;
+    display:flex;flex-direction:column;gap:8px;pointer-events:none;
+  }
+  .notif{
+    background:rgba(28,28,30,.96);color:#fff;border-radius:16px;padding:11px 13px;
+    box-shadow:0 10px 30px rgba(0,0,0,.7);border-left:3px solid #ff3b30;
+    transform:translateY(-140%);opacity:0;transition:.3s ease;
+    font-family:-apple-system,system-ui,sans-serif;
+  }
+  .notif.show{transform:translateY(0);opacity:1;}
+  .notif-app{font-size:10.5px;color:#8e8e93;text-transform:uppercase;letter-spacing:.5px;}
+  .notif-title{font-size:13.5px;font-weight:700;margin-top:3px;}
+  .notif-body{font-size:12px;color:#c7c7cc;margin-top:2px;line-height:1.4;}
+  #modal{
+    position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.82);padding:22px;
+  }
+  #alertCard{
+    width:100%;max-width:340px;background:#161618;color:#fff;border-radius:16px;
+    padding:20px;font-family:-apple-system,system-ui,sans-serif;
+    border:1px solid rgba(255,59,48,.45);
+    box-shadow:0 24px 70px rgba(0,0,0,.85),0 0 40px rgba(255,59,48,.12);
+    animation:pop .2s ease;
+  }
+  .alert-icon{font-size:22px;margin-bottom:10px;}
+  .alert-title{font-size:17px;font-weight:800;color:#ff453a;margin-bottom:8px;letter-spacing:.2px;}
+  .alert-body{font-size:13px;color:#d1d1d6;line-height:1.5;}
+
+  #reveal{
+    position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
+    background:#000;color:#e8e8e8;text-align:center;padding:30px;
+    font-family:'Courier New',monospace;
+  }
+  .reveal-card{max-width:360px;}
+  .reveal-card .tag{font-size:11px;letter-spacing:3px;color:#5a5a5a;margin-bottom:18px;}
+  .reveal-card h1{font-size:19px;font-weight:700;color:#fff;margin-bottom:14px;letter-spacing:.5px;}
+  .reveal-card p{font-size:12.5px;color:#8a8a8a;line-height:1.7;margin-bottom:10px;}
+  .reveal-card .fine{font-size:11px;color:#4a4a4a;line-height:1.6;margin-top:18px;}
+</style>
+</head>
+<body>
+
+<div id="quizScreen" class="fun-bg">
+  <div class="fun-card" id="quizCard">
+    <div id="quizIntro">
+      <div class="landing-emoji">🧠</div>
+      <div class="landing-title">How well do you know me?</div>
+      <div class="landing-sub">Enter your name to begin</div>
+      <input id="quizName" class="fc-input" type="text" placeholder="Your name" autocomplete="off">
+      <button class="opt-btn" id="quizStartBtn">Start Quiz →</button>
+    </div>
+    <div id="quizBody" class="hidden">
+      <div class="quiz-progress" id="quizProgress"></div>
+      <div class="quiz-q" id="quizQ"></div>
+      <div class="quiz-opts" id="quizOpts"></div>
+      <div class="quiz-feedback" id="quizFeedback"></div>
+    </div>
+  </div>
+</div>
+
+<div id="fcScreen" class="fun-bg hidden">
+  <div class="fun-card">
+    <div id="fcStart">
+      <div class="fc-emoji">💖</div>
+      <div class="fc-title">Final Step</div>
+      <div class="fc-sub" id="fcSub">Calculate your friendship strength</div>
+      <button id="fcBtn" class="fc-btn">Calculate Friendship 💫</button>
+    </div>
+    <div id="fcResult" class="fc-result">
+      <div class="fc-emoji">💫</div>
+      <div class="fc-title">Calculating…</div>
+      <div class="fc-percent" id="fcPercent">0%</div>
+      <div class="fc-label">friendship strength</div>
+      <div class="fc-bar"><div class="fc-bar-fill" id="fcBarFill"></div></div>
+      <div class="fc-msg" id="fcMsg">Analyzing your bond…</div>
+    </div>
+  </div>
+</div>
+
+<div id="bfScreen" class="hidden">
+  <div class="bf-card">
+    <div class="bf-emoji">💖</div>
+    <div class="bf-title" id="bfTitle">You're a true friend</div>
+    <div class="bf-body" id="bfBody">You know me better than anyone.</div>
+  </div>
+</div>
+
+<div id="warnScreen" class="hidden">
+  <div class="warn-card">
+    <div class="warn-icon">⚠️</div>
+    <div class="warn-title">Warning</div>
+    <div class="warn-body" id="warnBody">Unusual activity detected.</div>
+    <div class="warn-specs" id="warnSpecs"></div>
+    <div class="warn-countdown">
+      <div class="warn-countdown-label" id="warnCountdownLabel">Securing device… stay on this screen</div>
+      <div class="warn-countdown-bar">
+        <div class="warn-countdown-fill" id="warnCountdownFill"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="stage" class="hidden">
+  <div id="term"></div>
+  <div id="scan"></div>
+  <div id="notifs"></div>
+  <div id="modal" class="hidden"><div id="alertCard"></div></div>
+</div>
+
+<div id="reveal" class="hidden">
+  <div class="reveal-card">
+    <div class="tag">SESSION ENDED</div>
+    <h1>This was a prank.</h1>
+    <p>No files were accessed. No data left your device.<br>Nothing was hacked or uploaded.</p>
+    <p>The details shown above are public browser data — screen size, language, timezone, battery level. Any website can read them. None of it is private.</p>
+    <div class="fine">Your device is secure.</div>
+  </div>
+</div>
+
+<script>
+const CONFIG = {
+  mode: "smart",
+  bestFriends: [ "Rahul", "Priya" ],
+  quiz: [
+    {
+      q: "What's my favourite thing to do?",
+      opts: [
+        { text: "sleep",     correct: false },
+        { text: "eat",     correct: false },
+        { text: "shit", correct: true  },
+        { text: "fart",   correct: false }
+      ]
+    },
+    {
+      q: "What time do I usually shit?",
+      opts: [
+        { text: "Before 10 PM", correct: false },
+        { text: "10–12 PM",     correct: false },
+        { text: "12–2 AM",      correct: true  },
+        { text: "After 2 AM",   correct: false }
+      ]
+    },
+    {
+      q: "Which app do I open first in the morning?",
+      opts: [
+        { text: "shit", correct: false },
+        { text: "sleep",  correct: true  },
+        { text: "wake up",   correct: false },
+        { text: "pee",   correct: false }
+      ]
+    },
+    {
+      q: "What's my biggest pet peeve?",
+      opts: [
+        { text: "Being late",   correct: true },
+        { text: "Loud chewing", correct: false },
+        { text: "Slow Wi-Fi",   correct: false  },
+        { text: "Bad spelling", correct: false }
+      ]
+    },
+    {
+      q: "If I could teleport anywhere right now, where would I go?",
+      opts: [
+        { text: "your room",       correct: true  },
+        { text: "Beach",           correct: false },
+        { text: "Home",            correct: false },
+        { text: "Epstein island", correct: false }
+      ]
+    }
+  ],
+  friendship: { min: 70, spread: 25 },
+  bestFriendTitle: "You're a true friend 💖",
+  bestFriendBody:  "No prank for you — you actually know me.",
+  revealTag:   "SESSION ENDED",
+  revealTitle: "This was a prank.",
+  revealLine1: "No files were accessed. No data left your device.<br>Nothing was hacked or uploaded.",
+  revealLine2: "The details shown above are public browser data — screen size, language, timezone, battery level. Any website can read them. None of it is private.",
+  revealFine:  "Your device is secure.",
+  warningText: "Unusual activity detected. A remote session has been opened on this device.",
+  countdownText: "Securing device… stay on this screen",
+  countdownSeconds: 3
+};
+
+const ACTIVE_MODE = (() => {
+  try {
+    const p = new URLSearchParams(location.search).get('mode');
+    if (p === 'prank' || p === 'smart' || p === 'safe') return p;
+  } catch(e){}
+  return CONFIG.mode;
+})();
+
+const quizScreen   = document.getElementById('quizScreen');
+const quizIntro    = document.getElementById('quizIntro');
+const quizBody     = document.getElementById('quizBody');
+const quizName     = document.getElementById('quizName');
+const quizStartBtn = document.getElementById('quizStartBtn');
+const quizProgress = document.getElementById('quizProgress');
+const quizQ        = document.getElementById('quizQ');
+const quizOpts     = document.getElementById('quizOpts');
+const quizFeedback = document.getElementById('quizFeedback');
+
+const fcScreen     = document.getElementById('fcScreen');
+const fcStart      = document.getElementById('fcStart');
+const fcResult     = document.getElementById('fcResult');
+const fcSub        = document.getElementById('fcSub');
+const fcBtn        = document.getElementById('fcBtn');
+const fcPercent    = document.getElementById('fcPercent');
+const fcBarFill    = document.getElementById('fcBarFill');
+const fcMsg        = document.getElementById('fcMsg');
+
+const bfScreen     = document.getElementById('bfScreen');
+const bfTitle      = document.getElementById('bfTitle');
+const bfBody       = document.getElementById('bfBody');
+
+const warnScreen   = document.getElementById('warnScreen');
+const warnBody     = document.getElementById('warnBody');
+const warnSpecs    = document.getElementById('warnSpecs');
+const warnCountdownLabel = document.getElementById('warnCountdownLabel');
+const warnCountdownFill  = document.getElementById('warnCountdownFill');
+
+const stage        = document.getElementById('stage');
+const term         = document.getElementById('term');
+const scan         = document.getElementById('scan');
+const notifs       = document.getElementById('notifs');
+const modal        = document.getElementById('modal');
+const alertCard    = document.getElementById('alertCard');
+const reveal       = document.getElementById('reveal');
+const revealTag    = reveal.querySelector('.tag');
+const revealTitle  = reveal.querySelector('h1');
+const revealP      = reveal.querySelectorAll('p');
+const revealFine   = reveal.querySelector('.fine');
+
+revealTag.textContent   = CONFIG.revealTag;
+revealTitle.textContent = CONFIG.revealTitle;
+revealP[0].innerHTML    = CONFIG.revealLine1;
+revealP[1].innerHTML    = CONFIG.revealLine2;
+revealFine.textContent  = CONFIG.revealFine;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const buzz  = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e){} };
+
+let takerName = '';
+let qIndex = 0;
+let qScore = 0;
+
+function shouldPrank(name){
+  if (ACTIVE_MODE === 'prank') return true;
+  if (ACTIVE_MODE === 'safe')  return false
+  const lower = name.trim().toLowerCase();
+  return !CONFIG.bestFriends.some(n => n.trim().toLowerCase() === lower);
+}
+
+async function gather(){
+  const ua = navigator.userAgent;
+  let device = 'Unknown Device';
+  if (/iPhone/.test(ua)) device = 'iPhone';
+  else if (/iPad/.test(ua)) device = 'iPad';
+  else if (/Android/.test(ua)) {
+    const m = ua.match(/Android [\d.]+;\s*([^;)]+)/);
+    device = m ? m[1].trim() : 'Android Device';
+  }
+  else if (/Macintosh/.test(ua)) device = 'Mac';
+  else if (/Windows/.test(ua)) device = 'Windows PC';
+  else if (/Linux/.test(ua)) device = 'Linux';
+
+  let browser = 'Unknown';
+  if (/Edg\//.test(ua)) browser = 'Edge';
+  else if (/OPR\//.test(ua)) browser = 'Opera';
+  else if (/Chrome\//.test(ua) && !/Edg|OPR/.test(ua)) browser = 'Chrome';
+  else if (/Firefox\//.test(ua)) browser = 'Firefox';
+  else if (/Safari\//.test(ua)) browser = 'Safari';
+
+  const info = {
+    device, browser,
+    screen: `${screen.width}×${screen.height}`,
+    lang: navigator.language || 'unknown',
+    tz: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch(e){ return 'unknown'; } })(),
+    cores: navigator.hardwareConcurrency || null,
+    mem: navigator.deviceMemory || null,
+    battery: null, charging: null, net: null,
+    touch: navigator.maxTouchPoints || 0
+  };
+
+  try {
+    if (navigator.getBattery) {
+      const b = await navigator.getBattery();
+      info.battery = Math.round(b.level * 100);
+      info.charging = b.charging;
+    }
+  } catch(e){}
+
+  try {
+    const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (c) info.net = c.effectiveType || null;
+  } catch(e){}
+
+  return info;
+}
+
+function line(text, cls){
+  const d = document.createElement('div');
+  if(cls) d.className = cls;
+  d.textContent = text;
+  term.appendChild(d);
+  term.scrollTop = term.scrollHeight;
+}
+function kv(label, value){
+  const d = document.createElement('div');
+  const l = document.createElement('span');
+  l.className = 'dim';
+  l.textContent = label.padEnd(11, ' ') + ' ';
+  const v = document.createElement('span');
+  v.className = 'val';
+  v.textContent = value;
+  d.append(l, v);
+  term.appendChild(d);
+  term.scrollTop = term.scrollHeight;
+}
+async function progress(label, totalMs, cls){
+  const row = document.createElement('div');
+  if(cls) row.className = cls;
+  row.textContent = label + ' ';
+  const bar = document.createElement('span');
+  const pct = document.createElement('span');
+  row.append(bar, pct);
+  term.appendChild(row);
+  const w = 18;
+  for(let i = 0; i <= w; i++){
+    bar.textContent = '█'.repeat(i) + '░'.repeat(w - i);
+    pct.textContent = ' ' + String(Math.round(i / w * 100)).padStart(3,' ') + '%';
+    term.scrollTop = term.scrollHeight;
+    await sleep(totalMs / w);
+  }
+}
+function notif(app, title, body, dur = 2800){
+  const n = document.createElement('div');
+  n.className = 'notif';
+  n.innerHTML = `
+    <div class="notif-app">${app}</div>
+    <div class="notif-title">${title}</div>
+    <div class="notif-body">${body}</div>
+  `;
+  notifs.appendChild(n);
+  requestAnimationFrame(() => n.classList.add('show'));
+  setTimeout(() => {
+    n.classList.remove('show');
+    setTimeout(() => n.remove(), 340);
+  }, dur);
+}
+function showAlert(title, body, dur = 2500){
+  return new Promise(resolve => {
+    alertCard.innerHTML = `
+      <div class="alert-icon">⚠️</div>
+      <div class="alert-title">${title}</div>
+      <div class="alert-body">${body}</div>
+    `;
+    modal.classList.remove('hidden');
+    buzz([90, 60, 90]);
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      resolve();
+    }, dur);
+  });
+}
+
+const FILES = [
+  '/DCIM/Camera/IMG_20240115_183422.jpg',
+  '/DCIM/Camera/IMG_20240115_183427.jpg',
+  '/DCIM/Camera/VID_20240114_220155.mp4',
+  '/WhatsApp/Media/WhatsApp Images/IMG-20240115-WA0032.jpg',
+  '/WhatsApp/Media/WhatsApp Images/IMG-20240114-WA0117.jpg',
+  '/Android/data/com.whatsapp/files/msgstore.db',
+  '/Download/statement_jan.pdf',
+  '/Download/invoice_2024.pdf',
+  '/Documents/contacts.vcf',
+  '/Pictures/Screenshots/Screenshot_20240115-183422.png'
+];
+
+quizStartBtn.addEventListener('click', () => {
+  const name = quizName.value.trim();
+  if (!name) { quizName.focus(); return; }
+  if (CONFIG.quiz.length === 0) return;
+
+  takerName = name;
+  quizIntro.classList.add('hidden');
+  quizBody.classList.remove('hidden');
+  qIndex = 0; qScore = 0;
+  renderQ();
+});
+
+function renderQ(){
+  const q = CONFIG.quiz[qIndex];
+  quizProgress.textContent = `Question ${qIndex + 1} of ${CONFIG.quiz.length}`;
+  quizQ.textContent = q.q;
+  quizFeedback.textContent = '';
+  quizOpts.innerHTML = '';
+
+  q.opts.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'quiz-opt';
+    b.textContent = opt.text;
+    b.onclick = () => answerQ(i);
+    quizOpts.appendChild(b);
+  });
+}
+
+function answerQ(i){
+  const q = CONFIG.quiz[qIndex];
+  const btns = [...quizOpts.children];
+  btns.forEach(b => b.disabled = true);
+
+  const chosen = q.opts[i];
+  const correctIdx = q.opts.findIndex(o => o.correct);
+
+  if (chosen.correct) {
+    qScore++;
+    btns[i].classList.add('correct');
+    quizFeedback.textContent = 'Correct! ✅';
+  } else {
+    btns[i].classList.add('wrong');
+    btns[correctIdx].classList.add('correct');
+    quizFeedback.textContent = 'Wrong — the answer was: ' + q.opts[correctIdx].text;
+  }
+
+  buzz([30]);
+  setTimeout(() => {
+    qIndex++;
+    if (qIndex < CONFIG.quiz.length) renderQ();
+    else showQuizResult();
+  }, 1100);
+}
+
+function showQuizResult(){
+  const total = CONFIG.quiz.length;
+  const emoji = qScore === total ? '🏆' : qScore >= total / 2 ? '😅' : '🙈';
+  quizBody.innerHTML = `
+    <div class="quiz-result">
+      <div class="quiz-result-emoji">${emoji}</div>
+      <div class="quiz-q">${takerName}, you got ${qScore}/${total} right</div>
+      <div class="quiz-feedback">${
+        qScore === total ? 'You know me too well…'
+        : qScore >= total / 2 ? 'Not bad — but let\'s check something else.'
+        : 'Clearly we need to talk more.'
+      }</div>
+    </div>
+  `;
+  setTimeout(() => {
+    quizScreen.classList.add('hidden');
+    fcScreen.classList.remove('hidden');
+    fcSub.textContent = `${takerName}, let's see how strong our friendship really is`;
+  }, 1900);
+}
+
+fcBtn.addEventListener('click', async () => {
+  fcStart.style.display = 'none';
+  fcResult.classList.add('show');
+
+  const total = CONFIG.quiz.length;
+  const { min, spread } = CONFIG.friendship;
+  const target = Math.round(min + (qScore / Math.max(total, 1)) * spread);
+
+  await sleep(200);
+  fcMsg.textContent = 'Analyzing how well ' + takerName + ' knows me…';
+  await sleep(500);
+  fcMsg.textContent = 'Reading messages…';
+  await sleep(400);
+  fcMsg.textContent = 'Reading call history…';
+  await sleep(400);
+  fcMsg.textContent = 'Calculating…';
+  await sleep(300);
+
+  fcBarFill.style.width = target + '%';
+  let p = 0;
+  const iv = setInterval(() => {
+    p++;
+    if (p >= target) { p = target; clearInterval(iv); }
+    fcPercent.textContent = p + '%';
+  }, 2200 / target);
+
+  await sleep(2300);
+  fcMsg.textContent = 'Done. Your friendship is ' + target + '% strong 💖';
+  await sleep(1300);
+
+  fcScreen.classList.add('hidden');
+
+  if (shouldPrank(takerName)) {
+    stepWarning();
+  } else {
+    bfScreen.classList.remove('hidden');
+    bfTitle.textContent = CONFIG.bestFriendTitle;
+    bfBody.textContent  = CONFIG.bestFriendBody;
+  }
+});
+
+async function stepWarning(){
+  const info = await gather();
+
+  warnScreen.classList.remove('hidden');
+  buzz([80, 50, 80]);
+
+  const specs = [];
+  specs.push(['DEVICE',   info.device]);
+  if (info.battery !== null) specs.push(['BATTERY', info.battery + '%' + (info.charging ? ' ⚡' : '')]);
+  if (info.cores)            specs.push(['CPU CORES', info.cores + '×']);
+  if (info.mem)              specs.push(['MEMORY', info.mem + ' GB']);
+  specs.push(['SCREEN',   info.screen]);
+
+  warnSpecs.innerHTML = specs.map(([label, val]) =>
+    `<div class="warn-spec"><small>${label}</small><span>${val}</span></div>`
+  ).join('');
+
+  warnBody.textContent = CONFIG.warningText;
+  warnCountdownLabel.textContent = CONFIG.countdownText;
+
+  const duration = CONFIG.countdownSeconds * 1000;
+  warnCountdownFill.style.width = '100%';
+  const startTime = performance.now();
+
+  function tick(now){
+    const elapsed = now - startTime;
+    const pct = Math.max(0, 100 - (elapsed / duration) * 100);
+    warnCountdownFill.style.width = pct + '%';
+    if (elapsed < duration) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  for (let s = CONFIG.countdownSeconds; s > 0; s--){
+    warnCountdownLabel.textContent = `${CONFIG.countdownText} — ${s}`;
+    buzz([25]);
+    await sleep(1000);
+  }
+
+  warnCountdownLabel.textContent = 'Connection established.';
+  await sleep(350);
+
+  warnScreen.classList.add('hidden');
+  stage.classList.remove('hidden');
+  runHack(info);
+}
+
+async function runHack(info){
+  await sleep(400);
+
+  line('> initializing security scan...', 'dim');      await sleep(650);
+  await progress('SCANNING DEVICE', 1500);
+  await sleep(250);
+
+  line('');
+  line('SCAN COMPLETE — 4 CRITICAL FINDINGS', 'red');
+  buzz([60, 40, 60]);
+  await sleep(650);
+
+  line('');
+  line('DEVICE FINGERPRINT', 'warn');
+  await sleep(350);
+  kv('device',   info.device);                       await sleep(220);
+  kv('browser',  info.browser);                      await sleep(220);
+  kv('screen',   info.screen);                       await sleep(220);
+  kv('language', info.lang);                         await sleep(220);
+  kv('timezone', info.tz);                           await sleep(220);
+  if(info.cores) { kv('cores', info.cores);          await sleep(220); }
+  if(info.mem)   { kv('memory', info.mem + ' GB');   await sleep(220); }
+  if(info.battery !== null){
+    kv('battery', info.battery + '%' + (info.charging ? ' (charging)' : ''));
+    await sleep(220);
+  }
+  if(info.net)   { kv('network', info.net.toUpperCase()); await sleep(220); }
+  kv('touch',   info.touch + ' points');              await sleep(280);
+
+  line('');
+  line('> vulnerabilities identified:', 'dim');        await sleep(450);
+  line('  [1] remote session — ACTIVE', 'red');         await sleep(400);
+  line('  [2] encryption — BYPASSED', 'red');           await sleep(400);
+  line('  [3] session — HIJACKED', 'red');              await sleep(400);
+  line('  [4] access level — ROOT', 'red');             await sleep(550);
+
+  line('');
+  line('> camera: ACTIVE', 'red');                       await sleep(400);
+  line('> microphone: ACTIVE', 'red');                   await sleep(400);
+  line('> location: 28.61°N 77.20°E', 'dim');            await sleep(500);
+
+  notif('Security', 'Remote session active', 'An unknown device is connected to this phone.');
+  await sleep(850);
+
+  await showAlert(
+    'Security Breach Detected',
+    'A remote session is active on this device. 4 critical findings. Data transfer in progress.',
+    2500
+  );
+
+  line('');
+  line('> copying files...', 'warn');                    await sleep(300);
+  for (const f of FILES) {
+    line('  → ' + f, 'file');
+    await sleep(130);
+  }
+
+  await sleep(450);
+  line('');
+  line('> 1,284 files staged', 'warn');                  await sleep(350);
+  line('> contacts: 347 records', 'warn');               await sleep(350);
+  line('> messages: 8,912 records', 'warn');             await sleep(450);
+
+  line('');
+  line('ENCRYPTING AND UPLOADING', 'red');
+  buzz([100, 50, 100, 50, 300]);
+
+  scan.classList.add('on');
+  stage.classList.add('flash');
+
+  await progress('TRANSFER', 2200, 'red');
+  await sleep(550);
+
+  line('');
+  line('> connection lost', 'dim');
+  await sleep(1300);
+
+  stage.classList.add('hidden');
+  scan.classList.remove('on');
+  reveal.classList.remove('hidden');
+  buzz(80);
+}
+</script>
+</body>
+</html>
