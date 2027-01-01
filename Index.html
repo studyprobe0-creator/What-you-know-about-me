@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>System</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;background:#000;overflow:hidden;user-select:none;}
+  .hidden{display:none!important;}
+
+  #phone{
+    position:fixed;inset:0;background:#000;color:#00ff41;
+    font-family:'Courier New',monospace;overflow:hidden;
+  }
+  #phone.flash{animation:flash .12s 6;}
+  @keyframes flash{0%,100%{background:#000}50%{background:#300;}}
+
+  /* terminal */
+  #terminal{
+    position:fixed;top:14px;left:12px;right:12px;bottom:0;
+    overflow:hidden;font-size:12.5px;line-height:1.6;
+    text-shadow:0 0 6px #00ff41;word-break:break-word;
+  }
+  .dim{color:#0a7a22;text-shadow:none;}
+  .red{color:#ff2b2b;text-shadow:0 0 10px #ff0000;font-weight:bold;}
+  .val{color:#7CFFB2;text-shadow:0 0 8px #00ff41;}
+
+  /* scanlines + glitch */
+  #glitch{
+    position:fixed;inset:0;pointer-events:none;z-index:10;opacity:0;
+    background:
+      repeating-linear-gradient(0deg,rgba(0,255,65,.08) 0 1px,transparent 1px 3px),
+      repeating-linear-gradient(90deg,rgba(255,0,0,.03) 0 1px,transparent 1px 5px);
+  }
+  #glitch.on{opacity:1;animation:flick .12s infinite;}
+  @keyframes flick{0%,100%{opacity:.18}50%{opacity:.35}}
+
+  /* fake notifications */
+  #notifs{
+    position:fixed;top:12px;left:10px;right:10px;z-index:30;
+    display:flex;flex-direction:column;gap:8px;pointer-events:none;
+  }
+  .notif{
+    background:#1c1c1e;color:#fff;border-radius:14px;padding:10px 12px;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);
+    transform:translateY(-130%);opacity:0;transition:.28s ease;
+    font-family:-apple-system,system-ui,sans-serif;
+  }
+  .notif.show{transform:translateY(0);opacity:1;}
+  .notif-app{font-size:11px;color:#9aa0a6;text-transform:uppercase;letter-spacing:.4px;}
+  .notif-title{font-size:13px;font-weight:700;margin-top:2px;}
+  .notif-body{font-size:12px;color:#c7c7cc;margin-top:2px;line-height:1.35;}
+
+  /* fake system alert modal (no buttons) */
+  #modal{
+    position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.72);padding:20px;
+  }
+  #alertCard{
+    width:100%;max-width:340px;background:#1c1c1e;color:#fff;border-radius:18px;
+    padding:18px;font-family:-apple-system,system-ui,sans-serif;
+    box-shadow:0 20px 60px rgba(0,0,0,.7);
+    animation:pop .18s ease;
+  }
+  @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+  .alert-title{font-size:17px;font-weight:800;color:#ff453a;margin-bottom:8px;}
+  .alert-body{font-size:13px;color:#d1d1d6;line-height:1.45;}
+
+  /* final reveal */
+  #reveal{
+    position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+    background:#000;color:#fff;text-align:center;padding:28px;
+    font-family:-apple-system,system-ui,sans-serif;
+  }
+  .reveal-card{max-width:340px;}
+  .reveal-card .emoji{font-size:56px;margin-bottom:10px;}
+  .reveal-card h1{font-size:26px;margin-bottom:10px;}
+  .reveal-card p{color:#8a9aa8;font-size:15px;line-height:1.55;}
+  .reveal-card small{display:block;margin-top:14px;color:#5f6b75;font-size:12px;line-height:1.5;}
+</style>
+</head>
+<body>
+
+<div id="phone">
+  <div id="terminal"></div>
+  <div id="glitch"></div>
+  <div id="notifs"></div>
+
+  <div id="modal" class="hidden">
+    <div id="alertCard"></div>
+  </div>
+</div>
+
+<div id="reveal" class="hidden">
+  <div class="reveal-card">
+    <div class="emoji">😂</div>
+    <h1>Just a prank</h1>
+    <p>Nothing was hacked. Nothing was uploaded.<br>Your phone is completely fine.</p>
+    <small>Every fact shown above came from your own browser — screen size, language, timezone, battery, network. Any website can read that. None of it is private.</small>
+  </div>
+</div>
+
+<script>
+const phone    = document.getElementById('phone');
+const terminal = document.getElementById('terminal');
+const glitch   = document.getElementById('glitch');
+const notifs   = document.getElementById('notifs');
+const modal    = document.getElementById('modal');
+const alertCard= document.getElementById('alertCard');
+const reveal   = document.getElementById('reveal');
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const buzz  = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e){} };
+
+/* ---------- read REAL browser data ---------- */
+async function gather(){
+  const ua = navigator.userAgent;
+  let device = 'Unknown Device';
+  if (/iPhone/.test(ua)) device = 'iPhone';
+  else if (/iPad/.test(ua)) device = 'iPad';
+  else if (/Android/.test(ua)) {
+    const m = ua.match(/Android [\d.]+;\s*([^;)]+)/);
+    device = m ? m[1].trim() : 'Android Device';
+  }
+  else if (/Macintosh/.test(ua)) device = 'Mac';
+  else if (/Windows/.test(ua)) device = 'Windows PC';
+  else if (/Linux/.test(ua)) device = 'Linux';
+
+  let browser = 'Unknown';
+  if (/Edg\//.test(ua)) browser = 'Edge';
+  else if (/OPR\//.test(ua)) browser = 'Opera';
+  else if (/Chrome\//.test(ua) && !/Edg|OPR/.test(ua)) browser = 'Chrome';
+  else if (/Firefox\//.test(ua)) browser = 'Firefox';
+  else if (/Safari\//.test(ua)) browser = 'Safari';
+
+  const info = {
+    device,
+    browser,
+    screen: `${screen.width} × ${screen.height} @${window.devicePixelRatio || 1}x`,
+    lang: navigator.language || 'unknown',
+    langs: (navigator.languages || []).join(', ') || 'n/a',
+    tz: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch(e){ return 'unknown'; } })(),
+    cores: navigator.hardwareConcurrency || null,
+    mem: navigator.deviceMemory || null,
+    touch: navigator.maxTouchPoints || 0,
+    cookies: navigator.cookieEnabled ? 'enabled' : 'blocked',
+    online: navigator.onLine ? 'online' : 'offline',
+    referrer: document.referrer || 'none',
+    battery: null,
+    charging: null,
+    net: null
+  };
+
+  try {
+    if (navigator.getBattery) {
+      const b = await navigator.getBattery();
+      info.battery = Math.round(b.level * 100);
+      info.charging = b.charging;
+    }
+  } catch(e){}
+
+  try {
+    const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (c) info.net = c.effectiveType || null;
+  } catch(e){}
+
+  return info;
+}
+
+/* ---------- rendering helpers ---------- */
+function line(text, cls){
+  const d = document.createElement('div');
+  if(cls) d.className = cls;
+  d.textContent = text;
+  terminal.appendChild(d);
+  terminal.scrollTop = terminal.scrollHeight;
+  return d;
+}
+
+function kv(label, value){
+  const d = document.createElement('div');
+  const l = document.createElement('span');
+  l.className = 'dim';
+  l.textContent = label.padEnd(11, ' ') + ' ';
+  const v = document.createElement('span');
+  v.className = 'val';
+  v.textContent = value;
+  d.append(l, v);
+  terminal.appendChild(d);
+  terminal.scrollTop = terminal.scrollHeight;
+  return d;
+}
+
+async function progress(label, totalMs, cls){
+  const row = document.createElement('div');
+  if(cls) row.className = cls;
+  row.textContent = label + ' ';
+  const bar = document.createElement('span');
+  const pct = document.createElement('span');
+  row.append(bar, pct);
+  terminal.appendChild(row);
+
+  const w = 18;
+  for(let i = 0; i <= w; i++){
+    bar.textContent = '█'.repeat(i) + '░'.repeat(w - i);
+    pct.textContent = ' ' + Math.round(i / w * 100) + '%';
+    terminal.scrollTop = terminal.scrollHeight;
+    await sleep(totalMs / w);
+  }
+}
+
+function notif(app, title, body, dur = 2400){
+  const n = document.createElement('div');
+  n.className = 'notif';
+  n.innerHTML = `
+    <div class="notif-app">${app}</div>
+    <div class="notif-title">${title}</div>
+    <div class="notif-body">${body}</div>
+  `;
+  notifs.appendChild(n);
+  requestAnimationFrame(() => n.classList.add('show'));
+  setTimeout(() => {
+    n.classList.remove('show');
+    setTimeout(() => n.remove(), 320);
+  }, dur);
+}
+
+function showAlert(title, body, dur = 2200){
+  return new Promise(resolve => {
+    alertCard.innerHTML = `
+      <div class="alert-title">${title}</div>
+      <div class="alert-body">${body}</div>
+    `;
+    modal.classList.remove('hidden');
+    buzz([70, 40, 70]);
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      resolve();
+    }, dur);
+  });
+}
+
+/* ---------- the prank ---------- */
+async function run(){
+  await sleep(400);
+
+  line('> opening remote session...', 'dim');        await sleep(500);
+  line('> fingerprinting device...', 'dim');         await sleep(500);
+  line('> reading what your browser gives away...', 'dim');
+  await sleep(600);
+
+  const info = await gather();
+
+  line('');
+  line('TARGET ACQUIRED', 'red');
+  buzz([90, 60, 90]);
+  await sleep(350);
+  line('');
+
+  /* --- REAL data, presented as "the hack" --- */
+  kv('device',    info.device);
+  await sleep(260);
+  kv('browser',   info.browser);
+  await sleep(260);
+  kv('screen',    info.screen);
+  await sleep(260);
+  kv('language',  info.lang);
+  await sleep(260);
+  kv('timezone',  info.tz);
+  await sleep(260);
+
+  if(info.cores) { kv('cores', info.cores); await sleep(260); }
+  if(info.mem)   { kv('memory', info.mem + ' GB'); await sleep(260); }
+  if(info.battery !== null){
+    kv('battery', info.battery + '%' + (info.charging ? ' (charging)' : ''));
+    await sleep(260);
+  }
+  if(info.net){ kv('network', info.net.toUpperCase()); await sleep(260); }
+  kv('touch',   info.touch + ' points'); await sleep(260);
+  kv('cookies', info.cookies); await sleep(260);
+  kv('status',  info.online); await sleep(400);
+
+  line('');
+  line('> that was just your browser. now the real part.', 'dim');
+  await sleep(700);
+  line('');
+
+  /* --- the fake scary part --- */
+  line('> camera: ACTIVE', 'red');                   await sleep(450);
+  line('> microphone: ACTIVE', 'red');               await sleep(450);
+  line('> location: 28.61°N 77.20°E', 'dim');        await sleep(500);
+
+  notif('Security', 'Unknown device connected', 'A remote session is active on this phone.');
+  await sleep(900);
+
+  await showAlert(
+    '⚠️ Device Compromised',
+    '3 threats detected. Data exfiltration is in progress.',
+    2200
+  );
+
+  line('> continuing exfiltration...', 'red');
+  await sleep(300);
+  line('');
+
+  await progress('CONTACTS', 1100);
+  notif('Contacts', 'Backup uploaded', '347 contacts sent to unknown server.');
+  await sleep(220);
+
+  await progress('PHOTOS', 1400);
+  notif('Photos', '1,284 items uploaded', 'Album "Camera" copied.');
+  await sleep(220);
+
+  await progress('MESSAGES', 1200);
+  notif('Messages', 'SMS backup sent', '8,912 messages forwarded.');
+  await sleep(220);
+
+  line('');
+  notif('Bank', 'New login detected', 'Unknown device • Mumbai, IN');
+  await sleep(700);
+
+  line('ENCRYPTING DATA...', 'red');
+  buzz([100, 40, 100, 40, 300]);
+
+  glitch.classList.add('on');
+  phone.classList.add('flash');
+
+  await progress('WIPING DEVICE', 2200, 'red');
+  await sleep(700);
+
+  line('');
+  line('> connection lost', 'dim');
+  await sleep(900);
+
+  phone.style.display = 'none';
+  glitch.classList.remove('on');
+  reveal.classList.remove('hidden');
+  buzz(60);
+}
+
+run();
+</script>
+</body>
+</html>
